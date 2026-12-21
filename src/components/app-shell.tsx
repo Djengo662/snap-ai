@@ -1,9 +1,5 @@
 import { useState } from "react";
-import {
-  Box,
-  ButtonBase,
-  Typography,
-} from "@mui/material";
+import { Box, ButtonBase, Typography } from "@mui/material";
 import {
   CalendarDays,
   Camera,
@@ -145,7 +141,17 @@ export default function AppShell({ uid, onLogout }: AppShellProps) {
         </ButtonBase>
       </Box>
 
-      <Box sx={{ flex: 1, overflowY: "auto" }}>{renderContent()}</Box>
+      <Box
+        sx={{
+          flex: 1,
+          overflowY: "auto",
+          textAlign: "left",
+          scrollbarWidth: "none",
+          "&::-webkit-scrollbar": { display: "none" },
+        }}
+      >
+        {renderContent()}
+      </Box>
 
       <Box
         component="nav"
@@ -179,7 +185,10 @@ export default function AppShell({ uid, onLogout }: AppShellProps) {
             background: "#6C5CE7",
             transition: "transform 0.15s",
             "&:active": { transform: "scale(0.94)" },
-            "&:focus-visible": { outline: "2px solid #A29BFE", outlineOffset: 3 },
+            "&:focus-visible": {
+              outline: "2px solid #A29BFE",
+              outlineOffset: 3,
+            },
           }}
         >
           <Camera size={26} strokeWidth={1.75} color="white" />

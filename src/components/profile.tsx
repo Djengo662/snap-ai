@@ -1,14 +1,9 @@
 import { useEffect, useState } from "react";
 import { Box, CircularProgress, Divider, Typography } from "@mui/material";
-import {
-  Cake,
-  Flame,
-  LogOut,
-  Ruler,
-  Scale,
-  User,
-} from "lucide-react";
+import { Cake, Flame, LogOut, Pencil, Ruler, Scale, User } from "lucide-react";
 import { getUserProfile, logout, type UserProfile } from "../firebase-config";
+import ProfileEdit from "./profile-edit";
+import { SocialButton } from "./snap-box";
 
 interface ProfileProps {
   uid: string;
@@ -18,6 +13,7 @@ interface ProfileProps {
 export default function Profile({ uid, onLogout }: ProfileProps) {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
+  const [editing, setEditing] = useState(false);
 
   useEffect(() => {
     getUserProfile(uid).then((p) => {
@@ -38,6 +34,19 @@ export default function Profile({ uid, onLogout }: ProfileProps) {
       </Box>
     );
 
+  if (editing && profile)
+    return (
+      <ProfileEdit
+        uid={uid}
+        profile={profile}
+        onCancel={() => setEditing(false)}
+        onSaved={(changes) => {
+          setProfile({ ...profile, ...changes });
+          setEditing(false);
+        }}
+      />
+    );
+
   const stats = [
     {
       icon: Cake,
@@ -47,7 +56,9 @@ export default function Profile({ uid, onLogout }: ProfileProps) {
     {
       icon: Scale,
       label: "Gewicht",
-      value: profile?.weight ? `${profile.weight} kg` : "–",
+      value: profile?.weight
+        ? `${profile.weight.toLocaleString("de-DE")} kg`
+        : "–",
     },
     {
       icon: Ruler,
@@ -147,7 +158,7 @@ export default function Profile({ uid, onLogout }: ProfileProps) {
           display: "grid",
           gridTemplateColumns: "1fr 1fr",
           gap: 1.5,
-          mb: 3,
+          mb: 1.5,
         }}
       >
         {stats.map((s) => (
@@ -185,7 +196,14 @@ export default function Profile({ uid, onLogout }: ProfileProps) {
         ))}
       </Box>
 
-      <Divider sx={{ borderColor: "#272A38", mb: 3 }} />
+      {profile && (
+        <SocialButton fullWidth onClick={() => setEditing(true)}>
+          <Pencil size={18} strokeWidth={1.75} />
+          Gewicht und Daten anpassen
+        </SocialButton>
+      )}
+
+      <Divider sx={{ borderColor: "#272A38", my: 3 }} />
 
       {/* ─── Logout ──────────────────────────────────────────────────── */}
       <Box
