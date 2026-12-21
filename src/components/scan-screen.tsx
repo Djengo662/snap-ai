@@ -4,6 +4,7 @@ import {
   Box,
   Chip,
   CircularProgress,
+  InputAdornment,
   Skeleton,
   Snackbar,
   Typography,
@@ -19,9 +20,11 @@ import {
   faBreadSlice,
   faDroplet,
   faFire,
+  faWandMagicSparkles,
 } from "@fortawesome/free-solid-svg-icons";
-import { GradientButton, SocialButton } from "./snap-box";
+import { GradientButton, SocialButton, StyledTextField } from "./snap-box";
 import { saveMealEntry } from "../firebase-config";
+import { cacheScan, getCachedScan, hashImage } from "../scan-cache";
 import { Timestamp } from "firebase/firestore";
 
 interface ScanScreenProps {
@@ -34,11 +37,37 @@ interface AnalysisResult {
   macros: { protein: number; carbs: number; fat: number };
 }
 
-type ScanState = "idle" | "analyzing" | "result" | "saving";
+type ScanState = "idle" | "details" | "analyzing" | "result" | "saving";
+
+// Verkleinert Fotos vor dem Upload: Vercel erlaubt max. 4,5 MB pro Request,
+// Firestore max. 1 MB pro Dokument (das Bild wird dort mitgespeichert).
+const MAX_IMAGE_SIZE = 1024;
+
+const shrinkImage = (dataUrl: string): Promise<string> =>
+  new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, MAX_IMAGE_SIZE / Math.max(img.width, img.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return resolve(dataUrl);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      resolve(canvas.toDataURL("image/jpeg", 0.8));
+    };
+    // Format vom Browser nicht lesbar (z. B. HEIC): Original verwenden
+    img.onerror = () => resolve(dataUrl);
+    img.src = dataUrl;
+  });
 
 export default function ScanScreen({ uid }: ScanScreenProps) {
   const [scanState, setScanState] = useState<ScanState>("idle");
   const [imageBase64, setImageBase64] = useState<string>("");
+  const [mimeType, setMimeType] = useState("image/jpeg");
+  const [photoHash, setPhotoHash] = useState("");
+  const [weight, setWeight] = useState("");
+  const [description, setDescription] = useState("");
   const [result, setResult] = useState<AnalysisResult | null>(null);
   const [toast, setToast] = useState({
     open: false,
@@ -61,33 +90,54 @@ export default function ScanScreen({ uid }: ScanScreenProps) {
       return;
     }
     const reader = new FileReader();
-    reader.onload = (e) => {
-      const result = e.target?.result as string;
-      setImageBase64(result.split(",")[1]);
-      analyzeImage(result.split(",")[1], file.type);
+    reader.onload = async (e) => {
+      const original = e.target?.result as string;
+      const image = await shrinkImage(original);
+      setImageBase64(image.split(",")[1]);
+      setMimeType(image === original ? file.type : "image/jpeg");
+      setPhotoHash((await hashImage(original)) ?? "");
+      setScanState("details");
     };
     reader.readAsDataURL(file);
   };
 
-  const analyzeImage = async (base64: string, mimeType: string) => {
+  const analyzeImage = async () => {
+    const grams = Number(weight) || null;
+    const dish = description.trim();
+
+    // Gleiches Foto mit gleichen Angaben: gespeichertes Ergebnis verwenden
+    const cacheKey = photoHash && JSON.stringify([photoHash, grams, dish]);
+    const cached = cacheKey ? getCachedScan<AnalysisResult>(cacheKey) : null;
+    if (cached) {
+      setResult(cached);
+      setScanState("result");
+      return;
+    }
+
     setScanState("analyzing");
 
     try {
       const response = await fetch("/api/analyze", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ base64, mimeType }),
+        body: JSON.stringify({
+          base64: imageBase64,
+          mimeType,
+          weight: grams,
+          description: dish,
+        }),
       });
       const data = await response.json();
       if (!response.ok) {
         throw new Error(data?.error ?? "Analyse fehlgeschlagen.");
       }
 
+      if (cacheKey) cacheScan(cacheKey, data);
       setResult(data as AnalysisResult);
       setScanState("result");
     } catch (err: any) {
       showToast(err.message ?? "Analyse fehlgeschlagen. Bitte erneut versuchen.");
-      setScanState("idle");
+      setScanState("details");
     }
   };
 
@@ -107,11 +157,7 @@ export default function ScanScreen({ uid }: ScanScreenProps) {
         date: today,
       });
       showToast("Mahlzeit gespeichert! 🎉", "success");
-      setTimeout(() => {
-        setScanState("idle");
-        setImageBase64("");
-        setResult(null);
-      }, 1000);
+      setTimeout(handleReset, 1000);
     } catch {
       showToast("Fehler beim Speichern.");
       setScanState("result");
@@ -121,6 +167,9 @@ export default function ScanScreen({ uid }: ScanScreenProps) {
   const handleReset = () => {
     setScanState("idle");
     setImageBase64("");
+    setPhotoHash("");
+    setWeight("");
+    setDescription("");
     setResult(null);
   };
 
@@ -202,6 +251,102 @@ export default function ScanScreen({ uid }: ScanScreenProps) {
         style={{ display: "none" }}
         onChange={(e) => e.target.files?.[0] && handleFile(e.target.files[0])}
       />
+    </Box>
+  );
+
+  const renderDetails = () => (
+    <Box
+      component="form"
+      onSubmit={(e) => {
+        e.preventDefault();
+        analyzeImage();
+      }}
+      sx={{ p: 2.5 }}
+    >
+      <Box sx={{ borderRadius: 4, overflow: "hidden", mb: 2.5 }}>
+        <img
+          src={`data:${mimeType};base64,${imageBase64}`}
+          alt="Mahlzeit"
+          style={{
+            width: "100%",
+            height: 200,
+            objectFit: "cover",
+            display: "block",
+          }}
+        />
+      </Box>
+
+      <Typography
+        sx={{
+          fontFamily: "'DM Sans', sans-serif",
+          fontWeight: 700,
+          color: "#EEEEF2",
+          fontSize: 16,
+        }}
+      >
+        Weißt du mehr über das Gericht?
+      </Typography>
+      <Typography
+        sx={{
+          fontFamily: "'DM Sans', sans-serif",
+          fontSize: 13,
+          color: "#8B8E9F",
+          mt: 0.5,
+          mb: 2.5,
+        }}
+      >
+        Beides ist optional, macht die Kalorien aber genauer.
+      </Typography>
+
+      <StyledTextField
+        fullWidth
+        label="Gewicht ohne Teller"
+        placeholder="z. B. 350"
+        value={weight}
+        onChange={(e) =>
+          setWeight(e.target.value.replace(/\D/g, "").slice(0, 4))
+        }
+        slotProps={{
+          htmlInput: { inputMode: "numeric" },
+          input: {
+            endAdornment: (
+              <InputAdornment
+                position="end"
+                sx={{ "& .MuiTypography-root": { color: "#8B8E9F" } }}
+              >
+                g
+              </InputAdornment>
+            ),
+          },
+        }}
+        sx={{ mb: 2 }}
+      />
+      <StyledTextField
+        fullWidth
+        multiline
+        minRows={2}
+        maxRows={4}
+        label="Beschreibung"
+        placeholder="z. B. Nudeln mit Sahnesoße und Hähnchen"
+        value={description}
+        onChange={(e) => setDescription(e.target.value)}
+        slotProps={{ htmlInput: { maxLength: 300 } }}
+        sx={{ mb: 2.5 }}
+      />
+
+      <Box sx={{ display: "flex", gap: 1.5 }}>
+        <SocialButton fullWidth onClick={handleReset}>
+          <FontAwesomeIcon icon={faRotateLeft} />
+          Anderes Foto
+        </SocialButton>
+        <GradientButton type="submit" sx={{ flex: 1 }}>
+          <FontAwesomeIcon
+            icon={faWandMagicSparkles}
+            style={{ marginRight: 8 }}
+          />
+          Analysieren
+        </GradientButton>
+      </Box>
     </Box>
   );
 
@@ -514,6 +659,7 @@ export default function ScanScreen({ uid }: ScanScreenProps) {
 
       <Box sx={{ height: "100%", display: "flex", flexDirection: "column" }}>
         {scanState === "idle" && renderIdle()}
+        {scanState === "details" && renderDetails()}
         {scanState === "analyzing" && renderAnalyzing()}
         {(scanState === "result" || scanState === "saving") && renderResult()}
       </Box>

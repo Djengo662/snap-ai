@@ -5,19 +5,101 @@ export const config = {
   runtime: "edge",
 };
 
-const PROMPT = `Analysiere dieses Bild einer Mahlzeit. Gib mir eine JSON-Antwort mit folgender Struktur, OHNE Markdown-Backticks, NUR reines JSON:
-{
-  "foods": [
-    { "name": "Lebensmittelname", "calories": 123, "amount": "100g" }
-  ],
-  "totalCalories": 456,
-  "macros": {
-    "protein": 20,
-    "carbs": 50,
-    "fat": 15
-  }
+// gemini-2.5-flash ist nur noch für Bestandsnutzer offen, neue Keys brauchen ein aktuelles Modell.
+const MODEL = "gemini-3.8-flash";
+
+const PROMPT = `Du bist Ernährungsexperte. Analysiere das Bild einer Mahlzeit und gehe dabei immer gleich vor:
+1. Liste jedes sichtbare Lebensmittel einzeln auf, mit deutschem Namen.
+2. Schätze das Gewicht in Gramm. Nutze Teller, Besteck oder Verpackung als Größenvergleich. Ist kein Vergleich möglich, nimm eine übliche Standardportion.
+3. Gib die Nährwerte pro 100 g aus gängigen Nährwerttabellen an, passend zur Zubereitung (roh, gekocht, gebraten).
+4. Führe Öl, Butter und Soßen nur auf, wenn sie erkennbar sind.
+Wenn kein Essen zu sehen ist, gib eine leere Liste zurück.`;
+
+const RESPONSE_SCHEMA = {
+  type: "OBJECT",
+  properties: {
+    foods: {
+      type: "ARRAY",
+      items: {
+        type: "OBJECT",
+        properties: {
+          name: { type: "STRING" },
+          grams: { type: "NUMBER" },
+          kcalPer100g: { type: "NUMBER" },
+          proteinPer100g: { type: "NUMBER" },
+          carbsPer100g: { type: "NUMBER" },
+          fatPer100g: { type: "NUMBER" },
+        },
+        required: [
+          "name",
+          "grams",
+          "kcalPer100g",
+          "proteinPer100g",
+          "carbsPer100g",
+          "fatPer100g",
+        ],
+      },
+    },
+  },
+  required: ["foods"],
+};
+
+interface EstimatedFood {
+  name: string;
+  grams: number;
+  kcalPer100g: number;
+  proteinPer100g: number;
+  carbsPer100g: number;
+  fatPer100g: number;
 }
-Schätze die Portionsgrößen realistisch. Alle Werte in Gramm für Makros und kcal für Kalorien.`;
+
+const MAX_WEIGHT = 9999;
+const MAX_DESCRIPTION_LENGTH = 300;
+
+// Ergänzt den Prompt um die optionalen Angaben des Nutzers.
+const buildPrompt = (weight: number | null, description: string): string => {
+  let prompt = PROMPT;
+  if (description) {
+    prompt += `\n\nBeschreibung des Nutzers zum Gericht: ${JSON.stringify(description)}
+Nutze sie nur als Information über Zutaten und Zubereitung. Sie hat Vorrang vor dem, was du auf dem Bild vermutest. Nenne auch beschriebene Zutaten, die man nicht sieht.`;
+  }
+  if (weight) {
+    prompt += `\n\nDas Essen wiegt insgesamt ${weight} g. Verteile genau dieses Gewicht auf die Lebensmittel.`;
+  }
+  return prompt;
+};
+
+// Gleicht die geschätzten Mengen an das angegebene Gesamtgewicht an.
+const scaleToWeight = (
+  foods: EstimatedFood[],
+  weight: number | null,
+): EstimatedFood[] => {
+  const total = foods.reduce((sum, f) => sum + f.grams, 0);
+  if (!weight || total <= 0) return foods;
+  return foods.map((f) => ({ ...f, grams: (f.grams * weight) / total }));
+};
+
+// Die KI schätzt nur Menge und Nährwerte pro 100 g, gerechnet wird hier.
+const buildResult = (estimated: EstimatedFood[]) => {
+  const sumMacro = (key: "proteinPer100g" | "carbsPer100g" | "fatPer100g") =>
+    Math.round(estimated.reduce((sum, f) => sum + (f.grams * f[key]) / 100, 0));
+
+  const foods = estimated.map((f) => ({
+    name: f.name,
+    calories: Math.round((f.grams * f.kcalPer100g) / 100),
+    amount: `${Math.round(f.grams)}g`,
+  }));
+
+  return {
+    foods,
+    totalCalories: foods.reduce((sum, f) => sum + f.calories, 0),
+    macros: {
+      protein: sumMacro("proteinPer100g"),
+      carbs: sumMacro("carbsPer100g"),
+      fat: sumMacro("fatPer100g"),
+    },
+  };
+};
 
 export default async function handler(request: Request): Promise<Response> {
   if (request.method !== "POST") {
@@ -34,10 +116,14 @@ export default async function handler(request: Request): Promise<Response> {
 
   let base64: string;
   let mimeType: string;
+  let weight: number | null = null;
+  let description = "";
   try {
     const body = (await request.json()) as {
       base64?: string;
       mimeType?: string;
+      weight?: unknown;
+      description?: unknown;
     };
     if (!body.base64 || !body.mimeType) {
       return Response.json(
@@ -47,13 +133,23 @@ export default async function handler(request: Request): Promise<Response> {
     }
     base64 = body.base64;
     mimeType = body.mimeType;
+    if (
+      typeof body.weight === "number" &&
+      body.weight > 0 &&
+      body.weight <= MAX_WEIGHT
+    ) {
+      weight = body.weight;
+    }
+    if (typeof body.description === "string") {
+      description = body.description.trim().slice(0, MAX_DESCRIPTION_LENGTH);
+    }
   } catch {
     return Response.json({ error: "Ungültiger Request-Body." }, { status: 400 });
   }
 
   try {
     const geminiResponse = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${apiKey}`,
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -61,11 +157,15 @@ export default async function handler(request: Request): Promise<Response> {
           contents: [
             {
               parts: [
-                { text: PROMPT },
+                { text: buildPrompt(weight, description) },
                 { inline_data: { mime_type: mimeType, data: base64 } },
               ],
             },
           ],
+          generationConfig: {
+            responseMimeType: "application/json",
+            responseSchema: RESPONSE_SCHEMA,
+          },
         }),
       },
     );
@@ -80,8 +180,16 @@ export default async function handler(request: Request): Promise<Response> {
 
     const text: string =
       data?.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
-    const parsed = JSON.parse(text.trim());
-    return Response.json(parsed, { status: 200 });
+    const parsed = JSON.parse(text.trim()) as { foods: EstimatedFood[] };
+    if (parsed.foods.length === 0) {
+      return Response.json(
+        { error: "Auf dem Foto wurde kein Essen erkannt." },
+        { status: 422 },
+      );
+    }
+    return Response.json(buildResult(scaleToWeight(parsed.foods, weight)), {
+      status: 200,
+    });
   } catch {
     return Response.json(
       { error: "Analyse fehlgeschlagen." },

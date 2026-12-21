@@ -63,7 +63,7 @@ export interface MealEntry {
   foods: FoodItem[];
   totalCalories: number;
   macros: Macros;
-  aiProvider: "claude" | "gpt" | "gemini";
+  aiProvider: "gemini";
   createdAt: Timestamp;
   date: string;
 }
@@ -183,62 +183,4 @@ export const getRecentMeals = async (
   const snap = await getDocs(q);
 
   return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as MealEntry);
-};
-
-const SALT = "snapai_v1_";
-
-const xorEncrypt = (text: string, key: string) => {
-  return btoa(
-    text
-      .split("")
-      .map((c, i) =>
-        String.fromCharCode(c.charCodeAt(0) ^ key.charCodeAt(i % key.length)),
-      )
-      .join(""),
-  );
-};
-
-const xorDecrypt = (encoded: string, key: string): string => {
-  try {
-    const text = atob(encoded);
-    return text
-      .split("")
-      .map((c, i) =>
-        String.fromCharCode(c.charCodeAt(0) ^ key.charCodeAt(i % key.length)),
-      )
-      .join("");
-  } catch {
-    return "";
-  }
-};
-
-export const saveApiKey = (
-  provider: "claude" | "gpt" | "gemini",
-  key: string,
-): void => {
-  const encrypted = xorEncrypt(key, SALT + provider);
-
-  localStorage.setItem(`snapai_key_${provider}`, encrypted);
-};
-
-export const loadApyKey = (provider: "claude" | "gpt" | "gemini"): string => {
-  const stored = localStorage.getItem(`snapai_key_${provider}`);
-
-  if (!stored) return "";
-
-  return xorDecrypt(stored, SALT + provider);
-};
-
-export const clearApiKey = (provider: "claude" | "gpt" | "gemini"): void => {
-  localStorage.removeItem(`snapai_key_${provider}`);
-};
-
-export const saveSelectedProvider = (
-  provider: "claude" | "gpt" | "gemini",
-): void => {
-  localStorage.setItem("snapai_provider", provider);
-};
-
-export const loadSelectedProvider = (): "claude" | "gpt" | "gemini" => {
-  return (localStorage.getItem("snapai_provider") as any) ?? "claude";
 };

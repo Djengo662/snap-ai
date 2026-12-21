@@ -12,20 +12,18 @@ import {
   faClockRotateLeft,
   faUser,
   faLeaf,
-  faGear,
 } from "@fortawesome/free-solid-svg-icons";
 import Dashboard from "./auth/dshboard";
 import ProfileHistory from "./profile-history";
 import Profile from "./profile";
 import ScanScreen from "./scan-screen";
-import Settings from "./settings";
 
 interface AppShellProps {
   uid: string;
   onLogout: () => void;
 }
 
-type Tab = "dashboard" | "scan" | "history" | "profile" | "settings";
+type Tab = "dashboard" | "scan" | "history" | "profile";
 
 export default function AppShell({ uid, onLogout }: AppShellProps) {
   const [tab, setTab] = useState<Tab>("dashboard");
@@ -40,8 +38,6 @@ export default function AppShell({ uid, onLogout }: AppShellProps) {
         return <Profile uid={uid} onLogout={onLogout} />;
       case "scan":
         return <ScanScreen uid={uid} />;
-      case "settings":
-        return <Settings />;
     }
   };
 
@@ -185,12 +181,6 @@ export default function AppShell({ uid, onLogout }: AppShellProps) {
           value="profile"
           label="Profil"
           icon={<FontAwesomeIcon icon={faUser} size="lg" />}
-        />
-
-        <BottomNavigationAction
-          value="settings"
-          label="Einstellungen"
-          icon={<FontAwesomeIcon icon={faGear} size="lg" />}
         />
       </BottomNavigation>
     </Box>
