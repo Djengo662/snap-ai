@@ -6,7 +6,21 @@ export const config = {
 };
 
 // gemini-2.5-flash ist nur noch für Bestandsnutzer offen, neue Keys brauchen ein aktuelles Modell.
-const MODEL = "gemini-3.8-flash";
+// Reihenfolge der Versuche bei Überlastung. Antwortet ein Modell zu langsam,
+// geht es direkt mit dem schnellen FALLBACK_MODEL weiter.
+const FALLBACK_MODEL = "gemini-3.5-flash-lite";
+const MODELS = [
+  "gemini-3.8-flash",
+  "gemini-3.8-flash",
+  "gemini-3.6-flash",
+  FALLBACK_MODEL,
+];
+const RETRY_DELAY_MS = 800;
+// Vercel bricht Edge-Funktionen nach 25 Sekunden ohne Antwort ab
+const TIME_LIMIT_MS = 23_000;
+// So viel Zeit bleibt immer für das FALLBACK_MODEL übrig
+const FALLBACK_TIME_MS = 10_000;
+const TEMPORARY_ERRORS = [429, 500, 503, 504];
 
 const PROMPT = `Du bist Ernährungsexperte. Analysiere das Bild einer Mahlzeit und gehe dabei immer gleich vor:
 1. Liste jedes sichtbare Lebensmittel einzeln auf, mit deutschem Namen.
@@ -101,6 +115,49 @@ const buildResult = (estimated: EstimatedFood[]) => {
   };
 };
 
+const callGemini = async (
+  apiKey: string,
+  payload: unknown,
+): Promise<Response> => {
+  const deadline = Date.now() + TIME_LIMIT_MS;
+  const body = JSON.stringify(payload);
+  let response: Response | undefined;
+  let tooSlow = false;
+
+  for (const model of MODELS) {
+    const isFallback = model === FALLBACK_MODEL;
+    if (tooSlow && !isFallback) continue;
+    if (response) await new Promise((r) => setTimeout(r, RETRY_DELAY_MS));
+
+    const timeLeft =
+      deadline - Date.now() - (isFallback ? 0 : FALLBACK_TIME_MS);
+    if (timeLeft <= 0) continue;
+
+    try {
+      response = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": apiKey,
+          },
+          body,
+          signal: AbortSignal.timeout(timeLeft),
+        },
+      );
+    } catch (err) {
+      if (isFallback) throw err;
+      console.warn(`${model} zu langsam oder nicht erreichbar`);
+      tooSlow = true;
+      continue;
+    }
+    if (!TEMPORARY_ERRORS.includes(response.status)) return response;
+    console.warn(`${model} nicht verfügbar: ${response.status}`);
+  }
+  return response!;
+};
+
 export default async function handler(request: Request): Promise<Response> {
   if (request.method !== "POST") {
     return Response.json({ error: "Method not allowed" }, { status: 405 });
@@ -144,31 +201,47 @@ export default async function handler(request: Request): Promise<Response> {
       description = body.description.trim().slice(0, MAX_DESCRIPTION_LENGTH);
     }
   } catch {
-    return Response.json({ error: "Ungültiger Request-Body." }, { status: 400 });
+    return Response.json(
+      { error: "Ungültiger Request-Body." },
+      { status: 400 },
+    );
   }
 
   try {
-    const geminiResponse = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${apiKey}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [
-            {
-              parts: [
-                { text: buildPrompt(weight, description) },
-                { inline_data: { mime_type: mimeType, data: base64 } },
-              ],
-            },
+    const geminiResponse = await callGemini(apiKey, {
+      contents: [
+        {
+          parts: [
+            { text: buildPrompt(weight, description) },
+            { inline_data: { mime_type: mimeType, data: base64 } },
           ],
-          generationConfig: {
-            responseMimeType: "application/json",
-            responseSchema: RESPONSE_SCHEMA,
-          },
-        }),
+        },
+      ],
+      generationConfig: {
+        responseMimeType: "application/json",
+        responseSchema: RESPONSE_SCHEMA,
+        thinkingConfig: { thinkingLevel: "low" },
       },
-    );
+    });
+
+    if (geminiResponse.status === 429) {
+      return Response.json(
+        {
+          error:
+            "Das Gemini-Limit ist erreicht. Bitte später noch mal versuchen.",
+        },
+        { status: 429 },
+      );
+    }
+    if (TEMPORARY_ERRORS.includes(geminiResponse.status)) {
+      return Response.json(
+        {
+          error:
+            "Gemini ist gerade überlastet. Bitte in ein paar Minuten noch mal versuchen.",
+        },
+        { status: 503 },
+      );
+    }
 
     const data = await geminiResponse.json();
     if (!geminiResponse.ok) {
@@ -178,8 +251,7 @@ export default async function handler(request: Request): Promise<Response> {
       );
     }
 
-    const text: string =
-      data?.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
+    const text: string = data?.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
     const parsed = JSON.parse(text.trim()) as { foods: EstimatedFood[] };
     if (parsed.foods.length === 0) {
       return Response.json(
@@ -190,10 +262,13 @@ export default async function handler(request: Request): Promise<Response> {
     return Response.json(buildResult(scaleToWeight(parsed.foods, weight)), {
       status: 200,
     });
-  } catch {
-    return Response.json(
-      { error: "Analyse fehlgeschlagen." },
-      { status: 502 },
-    );
+  } catch (err) {
+    if (err instanceof Error && err.name === "TimeoutError") {
+      return Response.json(
+        { error: "Gemini braucht gerade zu lange. Bitte noch mal versuchen." },
+        { status: 504 },
+      );
+    }
+    return Response.json({ error: "Analyse fehlgeschlagen." }, { status: 502 });
   }
 }

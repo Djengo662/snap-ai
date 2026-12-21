@@ -46,7 +46,10 @@ const shrinkImage = (dataUrl: string): Promise<string> =>
   new Promise((resolve) => {
     const img = new Image();
     img.onload = () => {
-      const scale = Math.min(1, MAX_IMAGE_SIZE / Math.max(img.width, img.height));
+      const scale = Math.min(
+        1,
+        MAX_IMAGE_SIZE / Math.max(img.width, img.height),
+      );
       const canvas = document.createElement("canvas");
       canvas.width = Math.round(img.width * scale);
       canvas.height = Math.round(img.height * scale);
@@ -126,7 +129,12 @@ export default function ScanScreen({ uid }: ScanScreenProps) {
           description: dish,
         }),
       });
-      const data = await response.json();
+      // Bei Abbrüchen schickt Vercel Text statt JSON
+      const data = await response.json().catch(() => {
+        throw new Error(
+          "Der Server hat zu lange gebraucht. Bitte noch mal versuchen.",
+        );
+      });
       if (!response.ok) {
         throw new Error(data?.error ?? "Analyse fehlgeschlagen.");
       }
@@ -135,7 +143,9 @@ export default function ScanScreen({ uid }: ScanScreenProps) {
       setResult(data as AnalysisResult);
       setScanState("result");
     } catch (err: any) {
-      showToast(err.message ?? "Analyse fehlgeschlagen. Bitte erneut versuchen.");
+      showToast(
+        err.message ?? "Analyse fehlgeschlagen. Bitte erneut versuchen.",
+      );
       setScanState("details");
     }
   };
