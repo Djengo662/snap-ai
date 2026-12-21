@@ -8,13 +8,12 @@ import {
   Alert,
   Typography,
 } from "@mui/material";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
-  faArrowLeft,
-  faArrowRight,
-  faLeaf,
-  faCheck,
-} from "@fortawesome/free-solid-svg-icons";
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  Leaf,
+} from "lucide-react";
 import {
   Card,
   GradientButton,
@@ -273,7 +272,7 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
       <Wrap>
         <Card>
           <LogoCircle>
-            <FontAwesomeIcon icon={faLeaf} color="white" size="2x" />
+            <Leaf size={34} strokeWidth={1.75} color="white" />
           </LogoCircle>
 
           {/* ─── Titel ───────────────────────────────────── */}
@@ -328,10 +327,7 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                 disabled={loading}
                 sx={{ flex: 1 }}
               >
-                <FontAwesomeIcon
-                  icon={faArrowLeft}
-                  style={{ marginRight: 8 }}
-                />
+                <ArrowLeft size={18} strokeWidth={1.75} style={{ marginRight: 8 }} />
                 Zurück
               </GradientButton>
             )}
@@ -343,12 +339,9 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
               {loading ? (
                 <CircularProgress size={16} sx={{ color: "white", mr: 1 }} />
               ) : step === STEPS.length - 1 ? (
-                <FontAwesomeIcon icon={faCheck} style={{ marginRight: 8 }} />
+                <Check size={18} strokeWidth={1.75} style={{ marginRight: 8 }} />
               ) : (
-                <FontAwesomeIcon
-                  icon={faArrowRight}
-                  style={{ marginRight: 8 }}
-                />
+                <ArrowRight size={18} strokeWidth={1.75} style={{ marginRight: 8 }} />
               )}
               {loading
                 ? "Wird gespeichert..."

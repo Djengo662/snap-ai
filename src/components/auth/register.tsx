@@ -11,11 +11,11 @@ import {
 } from "@mui/material";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
-  faEye,
-  faEyeSlash,
-  faLeaf,
-  faEnvelope,
-} from "@fortawesome/free-solid-svg-icons";
+  Eye,
+  EyeOff,
+  Leaf,
+  Mail,
+} from "lucide-react";
 import {
   Card,
   GradientButton,
@@ -125,7 +125,7 @@ export default function Register({ onRegister, onSwitch }: RegisterProps) {
       <Wrap>
         <Card>
           <LogoCircle>
-            <FontAwesomeIcon icon={faEnvelope} color="white" size="2x" />
+            <Mail size={34} strokeWidth={1.75} color="white" />
           </LogoCircle>
 
           <Typography
@@ -210,7 +210,7 @@ export default function Register({ onRegister, onSwitch }: RegisterProps) {
       <Wrap>
         <Card>
           <LogoCircle>
-            <FontAwesomeIcon icon={faLeaf} color="white" size="2x" />
+            <Leaf size={34} strokeWidth={1.75} color="white" />
           </LogoCircle>
 
           <Typography
@@ -264,10 +264,7 @@ export default function Register({ onRegister, onSwitch }: RegisterProps) {
                       sx={{ color: "#6B6E7F" }}
                       size="small"
                     >
-                      <FontAwesomeIcon
-                        icon={showPw ? faEyeSlash : faEye}
-                        size="sm"
-                      />
+                      {showPw ? (<EyeOff size={16} strokeWidth={1.75} />) : (<Eye size={16} strokeWidth={1.75} />)}
                     </IconButton>
                   </InputAdornment>
                 ),
@@ -293,10 +290,7 @@ export default function Register({ onRegister, onSwitch }: RegisterProps) {
                       sx={{ color: "#6B6E7F" }}
                       size="small"
                     >
-                      <FontAwesomeIcon
-                        icon={showPwConfirm ? faEyeSlash : faEye}
-                        size="sm"
-                      />
+                      {showPwConfirm ? (<EyeOff size={16} strokeWidth={1.75} />) : (<Eye size={16} strokeWidth={1.75} />)}
                     </IconButton>
                   </InputAdornment>
                 ),

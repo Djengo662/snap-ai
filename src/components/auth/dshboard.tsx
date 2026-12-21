@@ -5,14 +5,13 @@ import {
   LinearProgress,
   Typography,
 } from "@mui/material";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
-  faFire,
-  faDrumstickBite,
-  faBreadSlice,
-  faDroplet,
-  faLeaf,
-} from "@fortawesome/free-solid-svg-icons";
+  Droplet,
+  Drumstick,
+  Flame,
+  Utensils,
+  Wheat,
+} from "lucide-react";
 import {
   getMealsForDate,
   getUserProfile,
@@ -219,7 +218,7 @@ export default function Dashboard({ uid }: DashboardProps) {
       >
         {[
           {
-            icon: faDrumstickBite,
+            icon: Drumstick,
             label: "Protein",
             value: totalProtein,
             unit: "g",
@@ -227,7 +226,7 @@ export default function Dashboard({ uid }: DashboardProps) {
             bg: "rgba(108,92,231,0.1)",
           },
           {
-            icon: faBreadSlice,
+            icon: Wheat,
             label: "Kohlenhydrate",
             value: totalCarbs,
             unit: "g",
@@ -235,7 +234,7 @@ export default function Dashboard({ uid }: DashboardProps) {
             bg: "rgba(0,201,167,0.1)",
           },
           {
-            icon: faDroplet,
+            icon: Droplet,
             label: "Fett",
             value: totalFat,
             unit: "g",
@@ -266,7 +265,7 @@ export default function Dashboard({ uid }: DashboardProps) {
                 mb: 1,
               }}
             >
-              <FontAwesomeIcon icon={m.icon} color={m.color} size="sm" />
+              <m.icon size={16} strokeWidth={1.75} color={m.color} />
             </Box>
             <Typography
               sx={{
@@ -314,7 +313,7 @@ export default function Dashboard({ uid }: DashboardProps) {
             textAlign: "center",
           }}
         >
-          <FontAwesomeIcon icon={faLeaf} color="#3D4055" size="2x" />
+          <Utensils size={34} strokeWidth={1.75} color="#3D4055" />
           <Typography
             sx={{
               fontFamily: "'DM Sans', sans-serif",
@@ -370,7 +369,7 @@ export default function Dashboard({ uid }: DashboardProps) {
                   flexShrink: 0,
                 }}
               >
-                <FontAwesomeIcon icon={faLeaf} color="#6C5CE7" />
+                <Utensils size={18} strokeWidth={1.75} color="#6C5CE7" />
               </Box>
             )}
 
@@ -412,7 +411,7 @@ export default function Dashboard({ uid }: DashboardProps) {
                 flexShrink: 0,
               }}
             >
-              <FontAwesomeIcon icon={faFire} color="#FF6B6B" size="sm" />
+              <Flame size={16} strokeWidth={1.75} color="#FF6B6B" />
               <Typography
                 sx={{
                   fontFamily: "'DM Sans', sans-serif",

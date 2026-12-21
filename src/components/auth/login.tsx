@@ -10,7 +10,11 @@ import {
   Typography,
 } from "@mui/material";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faEye, faEyeSlash, faLeaf } from "@fortawesome/free-solid-svg-icons";
+import {
+  Eye,
+  EyeOff,
+  Leaf,
+} from "lucide-react";
 import {
   Card,
   GradientButton,
@@ -162,7 +166,7 @@ export default function Login({ onLogin, onSwitch }: LoginProps) {
       <Wrap>
         <Card>
           <LogoCircle>
-            <FontAwesomeIcon icon={faLeaf} color="white" size="2x" />
+            <Leaf size={34} strokeWidth={1.75} color="white" />
           </LogoCircle>
 
           <Typography
@@ -216,10 +220,7 @@ export default function Login({ onLogin, onSwitch }: LoginProps) {
                       sx={{ color: "#6B6E7F" }}
                       size="small"
                     >
-                      <FontAwesomeIcon
-                        icon={showPw ? faEyeSlash : faEye}
-                        size="sm"
-                      />
+                      {showPw ? (<EyeOff size={16} strokeWidth={1.75} />) : (<Eye size={16} strokeWidth={1.75} />)}
                     </IconButton>
                   </InputAdornment>
                 ),

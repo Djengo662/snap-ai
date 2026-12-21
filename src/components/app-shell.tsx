@@ -1,18 +1,17 @@
 import { useState } from "react";
 import {
   Box,
-  BottomNavigation,
-  BottomNavigationAction,
+  ButtonBase,
   Typography,
 } from "@mui/material";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
-  faChartBar,
-  faCamera,
-  faClockRotateLeft,
-  faUser,
-  faLeaf,
-} from "@fortawesome/free-solid-svg-icons";
+  CalendarDays,
+  Camera,
+  House,
+  Leaf,
+  User,
+  type LucideIcon,
+} from "lucide-react";
 import Dashboard from "./auth/dshboard";
 import ProfileHistory from "./profile-history";
 import Profile from "./profile";
@@ -24,6 +23,37 @@ interface AppShellProps {
 }
 
 type Tab = "dashboard" | "scan" | "history" | "profile";
+
+interface NavButtonProps {
+  label: string;
+  icon: LucideIcon;
+  active: boolean;
+  onClick: () => void;
+}
+
+function NavButton({ label, icon: Icon, active, onClick }: NavButtonProps) {
+  return (
+    <ButtonBase
+      disableRipple
+      aria-current={active ? "page" : undefined}
+      onClick={onClick}
+      sx={{
+        height: "100%",
+        flexDirection: "column",
+        gap: 0.5,
+        color: active ? "#A29BFE" : "#8B8E9F",
+        fontFamily: "'DM Sans', sans-serif",
+        fontSize: 11,
+        fontWeight: active ? 600 : 500,
+        transition: "color 0.2s",
+        "&:focus-visible": { color: "#EEEEF2" },
+      }}
+    >
+      <Icon size={24} strokeWidth={1.75} />
+      {label}
+    </ButtonBase>
+  );
+}
 
 export default function AppShell({ uid, onLogout }: AppShellProps) {
   const [tab, setTab] = useState<Tab>("dashboard");
@@ -48,6 +78,7 @@ export default function AppShell({ uid, onLogout }: AppShellProps) {
         flexDirection: "column",
         height: "100dvh",
         background: "#13141D",
+        width: "100%",
         maxWidth: 480,
         mx: "auto",
         overflow: "hidden",
@@ -77,7 +108,7 @@ export default function AppShell({ uid, onLogout }: AppShellProps) {
               justifyContent: "center",
             }}
           >
-            <FontAwesomeIcon icon={faLeaf} color="white" size="sm" />
+            <Leaf size={16} strokeWidth={1.75} color="white" />
           </Box>
           <Typography
             sx={{
@@ -92,7 +123,9 @@ export default function AppShell({ uid, onLogout }: AppShellProps) {
           </Typography>
         </Box>
 
-        <Box
+        <ButtonBase
+          disableRipple
+          aria-label="Profil"
           onClick={() => setTab("profile")}
           sx={{
             width: 34,
@@ -108,81 +141,57 @@ export default function AppShell({ uid, onLogout }: AppShellProps) {
             transition: "border 0.2s",
           }}
         >
-          <FontAwesomeIcon icon={faUser} color="#6B6E7F" size="sm" />
-        </Box>
+          <User size={16} strokeWidth={1.75} color="#A0A3B0" />
+        </ButtonBase>
       </Box>
 
       <Box sx={{ flex: 1, overflowY: "auto" }}>{renderContent()}</Box>
 
-      <BottomNavigation
-        value={tab}
-        onChange={(_, newTab) => {
-          if (newTab !== "scan") setTab(newTab);
-        }}
+      <Box
+        component="nav"
         sx={{
           flexShrink: 0,
-          width: "100%",
-          overflow: "visible",
+          display: "grid",
+          gridTemplateColumns: "1fr 1fr 1fr",
+          alignItems: "center",
+          height: 76,
           background: "#1A1B26",
           borderTop: "0.5px solid #272A38",
-          height: 64,
-          "& .MuiBottomNavigationAction-root": {
-            color: "#3D4055",
-            minWidth: 0,
-            fontFamily: "'DM Sans', sans-serif",
-            fontSize: 10,
-          },
-          "& .Mui-selected": {
-            color: "#6C5CE7 !important",
-          },
-          "& .MuiBottomNavigationAction-label": {
-            fontFamily: "'DM Sans', sans-serif",
-            fontSize: "10px !important",
-          },
         }}
       >
-        <BottomNavigationAction
-          value="dashboard"
-          label="Dashboard"
-          icon={<FontAwesomeIcon icon={faChartBar} size="lg" />}
+        <NavButton
+          label="Heute"
+          icon={House}
+          active={tab === "dashboard"}
+          onClick={() => setTab("dashboard")}
         />
 
-        <BottomNavigationAction
-          value="history"
-          label="Verlauf"
-          icon={<FontAwesomeIcon icon={faClockRotateLeft} size="lg" />}
-        />
-
-        <BottomNavigationAction
-          value="scan"
-          label="Scan"
+        <ButtonBase
+          disableRipple
+          aria-label="Mahlzeit scannen"
+          aria-current={tab === "scan" ? "page" : undefined}
           onClick={() => setTab("scan")}
-          icon={
-            <Box
-              sx={{
-                width: 52,
-                height: 52,
-                borderRadius: "50%",
-                background: "linear-gradient(135deg, #6C5CE7, #A29BFE)",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                marginTop: "-28px",
-                border: "3px solid #0E1016",
-                boxShadow: "0 4px 20px rgba(108,92,231,0.4)",
-              }}
-            >
-              <FontAwesomeIcon icon={faCamera} color="white" size="lg" />
-            </Box>
-          }
-        />
+          sx={{
+            justifySelf: "center",
+            width: 56,
+            height: 56,
+            borderRadius: "50%",
+            background: "#6C5CE7",
+            transition: "transform 0.15s",
+            "&:active": { transform: "scale(0.94)" },
+            "&:focus-visible": { outline: "2px solid #A29BFE", outlineOffset: 3 },
+          }}
+        >
+          <Camera size={26} strokeWidth={1.75} color="white" />
+        </ButtonBase>
 
-        <BottomNavigationAction
-          value="profile"
-          label="Profil"
-          icon={<FontAwesomeIcon icon={faUser} size="lg" />}
+        <NavButton
+          label="Verlauf"
+          icon={CalendarDays}
+          active={tab === "history"}
+          onClick={() => setTab("history")}
         />
-      </BottomNavigation>
+      </Box>
     </Box>
   );
 }

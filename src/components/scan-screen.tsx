@@ -9,19 +9,18 @@ import {
   Snackbar,
   Typography,
 } from "@mui/material";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
-  faCamera,
-  faImage,
-  faRotateLeft,
-  faFloppyDisk,
-  faLeaf,
-  faDrumstickBite,
-  faBreadSlice,
-  faDroplet,
-  faFire,
-  faWandMagicSparkles,
-} from "@fortawesome/free-solid-svg-icons";
+  Camera,
+  Check,
+  Droplet,
+  Drumstick,
+  Flame,
+  Images,
+  RotateCcw,
+  Sparkles,
+  Utensils,
+  Wheat,
+} from "lucide-react";
 import { GradientButton, SocialButton, StyledTextField } from "./snap-box";
 import { saveMealEntry } from "../firebase-config";
 import { cacheScan, getCachedScan, hashImage } from "../scan-cache";
@@ -198,7 +197,7 @@ export default function ScanScreen({ uid }: ScanScreenProps) {
           mb: 1,
         }}
       >
-        <FontAwesomeIcon icon={faCamera} color="white" size="2x" />
+        <Camera size={34} strokeWidth={1.75} color="white" />
       </Box>
 
       <Typography
@@ -226,11 +225,11 @@ export default function ScanScreen({ uid }: ScanScreenProps) {
 
       <Box sx={{ display: "flex", gap: 1.5, width: "100%", mt: 2 }}>
         <SocialButton fullWidth onClick={() => cameraInputRef.current?.click()}>
-          <FontAwesomeIcon icon={faCamera} />
+          <Camera size={18} strokeWidth={1.75} />
           Kamera
         </SocialButton>
         <SocialButton fullWidth onClick={() => fileInputRef.current?.click()}>
-          <FontAwesomeIcon icon={faImage} />
+          <Images size={18} strokeWidth={1.75} />
           Galerie
         </SocialButton>
       </Box>
@@ -336,14 +335,11 @@ export default function ScanScreen({ uid }: ScanScreenProps) {
 
       <Box sx={{ display: "flex", gap: 1.5 }}>
         <SocialButton fullWidth onClick={handleReset}>
-          <FontAwesomeIcon icon={faRotateLeft} />
+          <RotateCcw size={18} strokeWidth={1.75} />
           Anderes Foto
         </SocialButton>
         <GradientButton type="submit" sx={{ flex: 1 }}>
-          <FontAwesomeIcon
-            icon={faWandMagicSparkles}
-            style={{ marginRight: 8 }}
-          />
+          <Sparkles size={18} strokeWidth={1.75} style={{ marginRight: 8 }} />
           Analysieren
         </GradientButton>
       </Box>
@@ -502,12 +498,12 @@ export default function ScanScreen({ uid }: ScanScreenProps) {
             </Typography>
           </Typography>
         </Box>
-        <FontAwesomeIcon icon={faFire} color="#FF6B6B" size="2x" />
+        <Flame size={34} strokeWidth={1.75} color="#FF6B6B" />
       </Box>
 
       <Box sx={{ display: "flex", gap: 1, mb: 2.5, flexWrap: "wrap" }}>
         <Chip
-          icon={<FontAwesomeIcon icon={faDrumstickBite} size="sm" />}
+          icon={<Drumstick size={16} strokeWidth={1.75} color="#A29BFE" />}
           label={`${result?.macros.protein}g Protein`}
           sx={{
             background: "rgba(108,92,231,0.15)",
@@ -518,7 +514,7 @@ export default function ScanScreen({ uid }: ScanScreenProps) {
           }}
         />
         <Chip
-          icon={<FontAwesomeIcon icon={faBreadSlice} size="sm" />}
+          icon={<Wheat size={16} strokeWidth={1.75} color="#00C9A7" />}
           label={`${result?.macros.carbs}g Kohlenhydrate`}
           sx={{
             background: "rgba(0,201,167,0.1)",
@@ -529,7 +525,7 @@ export default function ScanScreen({ uid }: ScanScreenProps) {
           }}
         />
         <Chip
-          icon={<FontAwesomeIcon icon={faDroplet} size="sm" />}
+          icon={<Droplet size={16} strokeWidth={1.75} color="#FDCB6E" />}
           label={`${result?.macros.fat}g Fett`}
           sx={{
             background: "rgba(253,203,110,0.1)",
@@ -578,7 +574,7 @@ export default function ScanScreen({ uid }: ScanScreenProps) {
               flexShrink: 0,
             }}
           >
-            <FontAwesomeIcon icon={faLeaf} color="#6C5CE7" size="sm" />
+            <Utensils size={16} strokeWidth={1.75} color="#6C5CE7" />
           </Box>
           <Box sx={{ flex: 1 }}>
             <Typography
@@ -616,7 +612,7 @@ export default function ScanScreen({ uid }: ScanScreenProps) {
 
       <Box sx={{ display: "flex", gap: 1.5, mt: 2 }}>
         <SocialButton fullWidth onClick={handleReset}>
-          <FontAwesomeIcon icon={faRotateLeft} />
+          <RotateCcw size={18} strokeWidth={1.75} />
           Neu scannen
         </SocialButton>
         <GradientButton
@@ -627,7 +623,7 @@ export default function ScanScreen({ uid }: ScanScreenProps) {
           {scanState === "saving" ? (
             <CircularProgress size={16} sx={{ color: "white", mr: 1 }} />
           ) : (
-            <FontAwesomeIcon icon={faFloppyDisk} style={{ marginRight: 8 }} />
+            <Check size={18} strokeWidth={1.75} style={{ marginRight: 8 }} />
           )}
           {scanState === "saving" ? "Speichern..." : "Speichern"}
         </GradientButton>

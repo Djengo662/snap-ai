@@ -1,12 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { Box, CircularProgress, Typography } from "@mui/material";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
-  faFire,
-  faLeaf,
-  faChevronDown,
-  faChevronUp,
-} from "@fortawesome/free-solid-svg-icons";
+  ChevronDown,
+  ChevronUp,
+  Flame,
+  Utensils,
+} from "lucide-react";
 import { getRecentMeals, type MealEntry } from "../firebase-config";
 
 interface HistoryProps {
@@ -108,7 +107,7 @@ export default function History({ uid }: HistoryProps) {
             textAlign: "center",
           }}
         >
-          <FontAwesomeIcon icon={faLeaf} color="#3D4055" size="2x" />
+          <Utensils size={34} strokeWidth={1.75} color="#3D4055" />
           <Typography
             sx={{
               fontFamily: "'DM Sans', sans-serif",
@@ -163,7 +162,7 @@ export default function History({ uid }: HistoryProps) {
               </Box>
               <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
                 <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
-                  <FontAwesomeIcon icon={faFire} color="#FF6B6B" size="sm" />
+                  <Flame size={16} strokeWidth={1.75} color="#FF6B6B" />
                   <Typography
                     sx={{
                       fontFamily: "'DM Sans', sans-serif",
@@ -184,11 +183,7 @@ export default function History({ uid }: HistoryProps) {
                     kcal
                   </Typography>
                 </Box>
-                <FontAwesomeIcon
-                  icon={expanded === date ? faChevronUp : faChevronDown}
-                  color="#3D4055"
-                  size="sm"
-                />
+                {expanded === date ? (<ChevronUp size={16} strokeWidth={1.75} color="#3D4055" />) : (<ChevronDown size={16} strokeWidth={1.75} color="#3D4055" />)}
               </Box>
             </Box>
 
@@ -246,11 +241,7 @@ export default function History({ uid }: HistoryProps) {
                         flexShrink: 0,
                       }}
                     >
-                      <FontAwesomeIcon
-                        icon={faLeaf}
-                        color="#6C5CE7"
-                        size="sm"
-                      />
+                      <Utensils size={16} strokeWidth={1.75} color="#6C5CE7" />
                     </Box>
                   )}
 

@@ -1,14 +1,13 @@
 import { useEffect, useState } from "react";
 import { Box, CircularProgress, Divider, Typography } from "@mui/material";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
-  faUser,
-  faRightFromBracket,
-  faWeightScale,
-  faRulerVertical,
-  faCakeCandles,
-  faFire,
-} from "@fortawesome/free-solid-svg-icons";
+  Cake,
+  Flame,
+  LogOut,
+  Ruler,
+  Scale,
+  User,
+} from "lucide-react";
 import { getUserProfile, logout, type UserProfile } from "../firebase-config";
 
 interface ProfileProps {
@@ -41,22 +40,22 @@ export default function Profile({ uid, onLogout }: ProfileProps) {
 
   const stats = [
     {
-      icon: faCakeCandles,
+      icon: Cake,
       label: "Alter",
       value: profile?.age ? `${profile.age} Jahre` : "–",
     },
     {
-      icon: faWeightScale,
+      icon: Scale,
       label: "Gewicht",
       value: profile?.weight ? `${profile.weight} kg` : "–",
     },
     {
-      icon: faRulerVertical,
+      icon: Ruler,
       label: "Größe",
       value: profile?.height ? `${profile.height} cm` : "–",
     },
     {
-      icon: faFire,
+      icon: Flame,
       label: "Tagesziel",
       value: profile?.dailyCalorieTarget
         ? `${profile.dailyCalorieTarget} kcal`
@@ -97,7 +96,7 @@ export default function Profile({ uid, onLogout }: ProfileProps) {
             mb: 1.5,
           }}
         >
-          <FontAwesomeIcon icon={faUser} color="white" size="2x" />
+          <User size={34} strokeWidth={1.75} color="white" />
         </Box>
         <Typography
           sx={{
@@ -161,7 +160,7 @@ export default function Profile({ uid, onLogout }: ProfileProps) {
               border: "0.5px solid #272A38",
             }}
           >
-            <FontAwesomeIcon icon={s.icon} color="#6C5CE7" size="sm" />
+            <s.icon size={16} strokeWidth={1.75} color="#6C5CE7" />
             <Typography
               sx={{
                 fontFamily: "'DM Sans', sans-serif",
@@ -204,7 +203,7 @@ export default function Profile({ uid, onLogout }: ProfileProps) {
           transition: "background 0.2s",
         }}
       >
-        <FontAwesomeIcon icon={faRightFromBracket} color="#FF6B6B" />
+        <LogOut size={18} strokeWidth={1.75} color="#FF6B6B" />
         <Typography
           sx={{
             fontFamily: "'DM Sans', sans-serif",
